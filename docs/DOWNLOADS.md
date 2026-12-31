@@ -4,7 +4,7 @@
 
 | 渠道 | 用途 | 当前状态 | 中国大陆可用性 |
 |---|---|---|---|
-| GitHub Releases | 长期 APK 发布入口 | 0.2.3 Release 尚未发布 | 未实测 |
+| GitHub Releases | 长期 APK 发布入口 | 已配置版本标签自动发布 Debug 预发布；v0.2.3 标签尚未创建 | 未实测 |
 | GitHub Actions Artifacts | CI 构建验收、临时下载 | 构建完成后提供；有保留期限 | 未实测 |
 | GitHub 仓库源码 | 源码与文档 | 已公开 | 未实测 |
 | jsDelivr | 公开源码/JSON 索引的 CDN 备用读取 | 可探测；不用于 APK 二进制分发 | 未实测 |
@@ -13,7 +13,7 @@
 ## 发布策略
 
 1. 每个版本优先生成 GitHub Actions 构建产物，并记录 SHA-256。
-2. 验证构建成功后，再建立对应 GitHub Release，长期保留 APK 与校验值。
+2. 已配置 CI：推送与 app/build.gradle.kts 中 versionName 一致的 v* 标签后，自动创建 GitHub Debug 预发布并附加 APK；标签尚未创建前不会出现 Release。
 3. 国内备用镜像必须是项目维护者控制或明确授权的仓库/对象存储；镜像文件需与主 APK SHA-256 完全一致。
 4. jsDelivr 只用于文本、源码和 JSON 索引，不作为 APK 文件下载渠道。
 5. Gitee 镜像尚未部署。需要维护者侧的 Gitee 仓库及发布凭据后才能自动同步；不能用第三方不明代理冒充官方镜像。
