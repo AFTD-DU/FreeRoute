@@ -16,9 +16,19 @@
 注意：SHA-256 用于确认下载文件与此构建产物一致，不代表 APK 本身经过安全审计。
 
 
-## 0.2.1 Debug（待构建）
+## 0.2.1 Debug
+
 - 版本号：0.2.1（versionCode 4）
 - 变更：本地 APK 导出与删除管理
-- 源码提交：`603aab73045298a913cf82776e35300ba717bbfe`（功能代码提交；文档和版本号提交随后补充）
-- 构建状态：等待 GitHub Actions
-- 真机验证：未完成
+- 构建源码提交：`194eb3612fab5ca65d5f857935efd0a54c5ad051`
+- 工作流运行：[52930774837](https://github.com/AFTD-DU/FreeRoute/actions/runs/52930774837)
+- 构建结果：成功
+- Artifact ID：`18315391996`
+- APK：`app-debug.apk`
+- 文件大小：16,421,418 bytes
+- SHA-256：`d390c2e2d5d38954768dce4d6b2a0284389d2d4f86685ac59905d1fc6e0520b6`
+- 包类型：Debug（调试签名），不是正式 Release 签名
+- 验证：APK ZIP 完整性检查通过
+- 尚未验证：真实 Android 设备安装、APK 导出、删除、重启后数据持久化
+
+注意：SHA-256 用于确认下载文件与此构建产物一致，不代表 APK 本身经过安全审计。
