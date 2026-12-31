@@ -83,6 +83,18 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
             var exportTarget by remember { mutableStateOf<LocalApk?>(null) }
+            val indexExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                if (uri != null) {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { runCatching { exportApkIndex(context, uri, importedApks) } }
+                        importMessage = if (result.isSuccess) {
+                            if (english) "APK index JSON exported (metadata only)." else "APK 索引 JSON 已导出（仅元数据，不含 APK 文件）。"
+                        } else {
+                            (if (english) "Index export failed: " else "索引导出失败：") + (result.exceptionOrNull()?.message ?: "Unknown error")
+                        }
+                    }
+                }
+            }
             val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
                 val target = exportTarget
                 exportTarget = null
@@ -206,6 +218,15 @@ class MainActivity : ComponentActivity() {
                                         if (importMessage.isNotBlank()) {
                                             Spacer(Modifier.height(6.dp))
                                             Text(importMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                                            OutlinedButton(enabled = importedApks.isNotEmpty(), onClick = {
+                                                indexExporter.launch("freeroute-apk-index.json")
+                                            }) {
+                                                Icon(Icons.Default.FileUpload, contentDescription = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(if (english) "Export index" else "导出索引")
+                                            }
                                         }
                                         if (importedApks.isEmpty()) {
                                             Spacer(Modifier.height(8.dp))
@@ -346,6 +367,30 @@ private fun importApk(context: Context, uri: Uri): Result<LocalApk> = runCatchin
     if (finalFile.exists()) temp.delete() else check(temp.renameTo(finalFile)) { "Could not save APK" }
     LocalApk(finalFile.name, finalFile.absolutePath, appName, info.packageName, info.versionName ?: "unknown",
         versionCode, finalFile.length(), sha, signerDigest, "unverified")
+}
+
+private fun exportApkIndex(context: Context, uri: Uri, apks: List<LocalApk>) {
+    val entries = JSONArray()
+    apks.forEach { a ->
+        entries.put(JSONObject()
+            .put("fileName", a.fileName)
+            .put("appName", a.appName)
+            .put("packageName", a.packageName)
+            .put("versionName", a.versionName)
+            .put("versionCode", a.versionCode)
+            .put("sizeBytes", a.sizeBytes)
+            .put("sha256", a.sha256)
+            .put("signerSha256", a.signerSha256)
+            .put("status", a.status))
+    }
+    val root = JSONObject()
+        .put("format", "freeroute-apk-index")
+        .put("schemaVersion", 1)
+        .put("generatedAt", System.currentTimeMillis())
+        .put("containsApkFiles", false)
+        .put("items", entries)
+    val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "Cannot open destination" }
+    output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
 }
 
 private fun loadImportedApks(context: Context): List<LocalApk> = runCatching {
