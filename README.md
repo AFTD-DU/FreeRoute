@@ -2,7 +2,7 @@
 
 **FreeRoute** 是全球 Android 应用发现、APK 来源聚合与离线资源管理工具。VPN 只是应用类别之一。项目不绑定单一应用商店，支持多渠道发现和用户自有 APK 备份。
 
-> 当前版本：0.2.3 · 下载通道 HTTPS 连通性诊断 · GitHub Actions Debug 构建成功；真机验收待完成
+> 当前版本：0.2.4 · APK 来源声明、导入时间和备注管理 · CI 构建待验证
 
 ## 核心原则
 
@@ -26,6 +26,7 @@
 - [x] 计算 APK 文件 SHA-256，解析包名、版本、应用名称
 - [x] 读取 APK 签名证书 SHA-256（仅记录，不代表信任已验证）
 - [x] 本地 APK 元数据持久化，断网可查看
+- [x] APK 导入时记录用户声明的来源渠道、导入时间和可选备注（均未验证）
 - [x] 本地 APK 删除（确认后删除应用私有副本并同步元数据）
 - [x] 通过 Android 系统保存位置导出 APK 副本
 - [x] 导出离线 APK 索引 JSON（元数据备份，不包含 APK 二进制文件）
@@ -54,7 +55,7 @@
 
 ## 中国大陆网络兼容性（P0）
 
-0.2.3 新增设备侧下载通道诊断，可在当前网络下探测 GitHub Releases、GitHub raw、jsDelivr 和 Gitee 的 HTTPS 响应状态与耗时。该功能不下载 APK、不验证文件完整性，也不代表中国大陆已通过测试。
+0.2.3 新增设备侧下载通道诊断；0.2.4 为本地 APK 记录增加来源声明、导入时间和备注，可在当前网络下探测 GitHub Releases、GitHub raw、jsDelivr 和 Gitee 的 HTTPS 响应状态与耗时。该功能不下载 APK、不验证文件完整性，也不代表中国大陆已通过测试。
 
 分发策略与下载入口状态见 [下载与镜像策略](docs/DOWNLOADS.md)。
 
@@ -93,5 +94,6 @@ gradle :app:assembleDebug
 | 0.2.1 | 本地 APK 管理增强 | 新增 APK 导出与删除；CI Debug 构建成功，真机验收待完成 |
 | 0.2.2 | 离线索引备份 | 新增本地 APK 元数据 JSON 导出；CI Debug 构建成功，真机验收待完成 |
 | 0.2.3 | 下载通道诊断 | 新增 GitHub Releases/raw、jsDelivr、Gitee HTTPS 探测；CI Debug 构建成功，Artifact 可下载，尚无正式 Release、真机和大陆网络验收 |
+| 0.2.4 | APK 来源元数据 | 新增来源声明、导入时间和备注记录；CI 构建待验证 |
 
 每次代码更新同步维护 README、CHANGELOG、路线图、来源清单和版本号。功能状态以代码、CI 和测试证据为准。
