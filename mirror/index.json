@@ -1,0 +1,27 @@
+{
+  "format": "freeroute-public-index",
+  "schemaVersion": 1,
+  "service": "FreeRoute",
+  "serviceName": "通行证",
+  "generatedAt": "2026-12-31",
+  "status": "staging",
+  "latestApp": {
+    "versionName": "0.2.5",
+    "versionCode": 8,
+    "releaseStatus": "debug-only",
+    "releaseUrl": null,
+    "sha256": "667f0e8e10bd0ca877f3ae14e7c5337dda319b1631b1ebf404e4629c8dba37c5",
+    "note": "当前仅有 Debug 构建，尚未发布正式 Release；不要将临时 CI Artifact 作为长期下载地址。"
+  },
+  "downloadMirrors": [],
+  "sourceCatalog": {
+    "repository": "https://github.com/AFTD-DU/FreeRoute",
+    "sourcesFile": "https://raw.githubusercontent.com/AFTD-DU/FreeRoute/main/catalog/sources.json"
+  },
+  "mirrorPolicy": {
+    "metadataOnly": true,
+    "apkBinaryHosting": false,
+    "verifySha256": true,
+    "mainlandNetworkStatus": "not_tested"
+  }
+}
