@@ -62,7 +62,8 @@
 - [x] 校验索引格式、Schema、记录数量、字段长度、包名、SHA-256 和签名摘要格式。
 - [x] 仅索引记录明确标记为无 APK 文件，禁用 APK 导出；删除仅删除索引记录。
 - [x] 导入合并按 packageName + versionCode + SHA-256 去重，冲突时保留现有真实 APK。
-- [ ] CI 构建与 APK 产物校验待完成。
+- [x] GitHub Actions Debug 构建成功（run 52936077821）；Artifact 与 APK ZIP 完整性检查通过。
+- [ ] 真机安装及索引导入/导出往返测试。
 
 ## 0.2.4 开发进度
 - [x] APK 导入时记录用户声明的来源渠道。
