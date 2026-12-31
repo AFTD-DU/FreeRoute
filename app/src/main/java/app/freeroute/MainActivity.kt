@@ -308,8 +308,11 @@ class MainActivity : ComponentActivity() {
                                         Text(if (english) "Source: ${apk.source} (user-declared; unverified)" else "来源：${apk.source}（用户声明，未验证）", style = MaterialTheme.typography.labelSmall)
                                         Text(if (english) "Imported: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(apk.importedAt))}" else "导入时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(apk.importedAt))}", style = MaterialTheme.typography.labelSmall)
                                         if (apk.note.isNotBlank()) Text(if (english) "Note: ${apk.note}" else "备注：${apk.note}", style = MaterialTheme.typography.labelSmall)
-                                        Text(if (english) "Status: locally imported; trust not verified" else "状态：本地导入；来源可信度未验证",
-                                            color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+                                        Text(if (!apk.filePresent) {
+                                            if (english) "Status: metadata only; APK file not present" else "状态：仅元数据；APK 文件不在本机"
+                                        } else {
+                                            if (english) "Status: local APK; trust not verified" else "状态：本地 APK；来源可信度未验证"
+                                        }, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
                                         Spacer(Modifier.height(8.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (apk.filePresent) OutlinedButton(onClick = {
