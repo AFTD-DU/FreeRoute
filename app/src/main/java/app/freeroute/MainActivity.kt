@@ -2,10 +2,15 @@ package app.freeroute
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +21,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,13 +29,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
 
 private data class AppSource(val name: String, val kind: String, val warning: String, val url: String)
+private data class LocalApk(
+    val fileName: String, val path: String, val appName: String, val packageName: String,
+    val versionName: String, val versionCode: Long, val sizeBytes: Long,
+    val sha256: String, val signerSha256: String, val status: String
+)
 private data class VpnResource(
     val id: String, val name: String, val provider: String,
     val allowanceZh: String, val allowanceEn: String,
     val noteZh: String, val noteEn: String, val url: String, val androidUrl: String
 )
+
 private val appSources = listOf(
     AppSource("Google Play", "官方应用商店", "核对开发者、应用包名和地区可用性。", "https://play.google.com/store/search?q=android%20apps&c=apps"),
     AppSource("APKPure", "第三方 APK 平台", "仅作发现或备用来源；安装前核验签名与哈希。", "https://apkpure.com/"),
@@ -45,7 +64,7 @@ private val vpnResources = listOf(
     VpnResource("hide-me", "hide.me VPN", "eVenture Ltd.", "免费套餐限制请以官方页面为准。", "Check official page for free-tier limits.", "候选备用服务。中国大陆可用性未实测。", "Alternative service. Mainland China not tested.", "https://hide.me/en/pricing", "https://hide.me/en/software/android")
 )
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,10 +74,35 @@ class MainActivity : ComponentActivity() {
             var query by remember { mutableStateOf("") }
             var savedOnly by remember { mutableStateOf(false) }
             var saved by remember { mutableStateOf(prefs.getStringSet("saved", emptySet())?.toSet() ?: emptySet()) }
+            var importedApks by remember { mutableStateOf(loadImportedApks(this)) }
+            var importMessage by remember { mutableStateOf("") }
+            var importing by remember { mutableStateOf(false) }
             val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    importing = true
+                    importMessage = if (english) "Importing and checking APK…" else "正在导入并计算校验信息…"
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { importApk(context, uri) }
+                        importing = false
+                        if (result.isSuccess) {
+                            val apk = result.getOrThrow()
+                            importedApks = (listOf(apk) + importedApks.filterNot { it.sha256 == apk.sha256 })
+                            saveImportedApks(context, importedApks)
+                            importMessage = if (english) "Imported. Signature is recorded, not independently trusted." else "导入成功。已记录签名摘要，但尚未独立确认其可信性。"
+                        } else {
+                            importMessage = (if (english) "Import failed: " else "导入失败：") + (result.exceptionOrNull()?.message ?: "Unknown error")
+                        }
+                    }
+                }
+            }
             val shown = vpnResources.filter {
                 (it.name + it.provider + it.allowanceZh + it.allowanceEn).contains(query, ignoreCase = true) &&
                     (!savedOnly || saved.contains(it.id))
+            }
+            val shownApks = importedApks.filter {
+                (it.appName + it.packageName + it.versionName).contains(query, ignoreCase = true)
             }
             MaterialTheme(colorScheme = lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF245B50))) {
                 Scaffold(topBar = {
@@ -74,22 +118,22 @@ class MainActivity : ComponentActivity() {
                     )
                 }) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-                        Text(if (english) "Global app sources · multi-channel · offline-first" else "全球应用资源目录 · 多渠道 · 离线优先",
+                        Text(if (english) "Global Android app library · multi-source · offline-first" else "全球 Android 应用资源库 · 多渠道 · 离线优先",
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(5.dp))
-                        Text(if (english) "China network reachability is not yet field-tested. Website access does not prove APK downloads or VPN tunnels work."
+                        Text(if (english) "Mainland China network reachability is not field-tested. Website access does not prove APK downloads or VPN tunnels work."
                             else "中国大陆网络可达性尚未实测。网页能打开不代表 APK 一定能下载，也不代表 VPN 隧道可连接。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                             singleLine = true, leadingIcon = { Icon(Icons.Default.Search, null) },
-                            placeholder = { Text(if (english) "Search VPN services" else "搜索 VPN 服务") })
+                            placeholder = { Text(if (english) "Search apps, package names or VPNs" else "搜索应用名称、包名或 VPN") })
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FilterChip(selected = savedOnly, onClick = { savedOnly = !savedOnly },
-                                label = { Text(if (english) "Saved only" else "只看收藏") },
+                                label = { Text(if (english) "Saved VPNs only" else "只看收藏 VPN") },
                                 leadingIcon = { Icon(Icons.Default.Bookmark, null) })
                             Spacer(Modifier.weight(1f))
-                            Text("${shown.size} / ${vpnResources.size}", style = MaterialTheme.typography.labelMedium)
+                            Text("${shown.size} VPN · ${shownApks.size} APK", style = MaterialTheme.typography.labelMedium)
                         }
                         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             item {
@@ -98,14 +142,14 @@ class MainActivity : ComponentActivity() {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.Apps, contentDescription = null)
                                             Spacer(Modifier.width(8.dp))
-                                            Text(if (english) "APK & app source directory" else "APK 与应用下载渠道",
+                                            Text(if (english) "Multi-source app discovery" else "多渠道应用发现",
                                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         }
-                                        Text(if (english) "Multiple sources are supported. Third-party sites are not automatically trusted; verify publisher, package signature and SHA-256."
-                                            else "支持多个来源。第三方平台不代表默认安全，安装前应核对开发者、包签名和 SHA-256。",
+                                        Text(if (english) "Official stores, developer releases and third-party catalogs. Third-party sites are not automatically trusted."
+                                            else "覆盖官方商店、开发者发布和第三方目录。第三方平台不代表默认安全。",
                                             style = MaterialTheme.typography.bodySmall)
                                         appSources.forEach { source ->
-                                            Row(Modifier.fillMaxWidth().padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Column(Modifier.weight(1f)) {
                                                     Text(source.name, fontWeight = FontWeight.SemiBold)
                                                     Text(source.kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -114,6 +158,49 @@ class MainActivity : ComponentActivity() {
                                                 TextButton(onClick = { openUrl(context, source.url) }) { Text(if (english) "Open" else "打开") }
                                             }
                                         }
+                                    }
+                                }
+                            }
+                            item {
+                                Card(shape = RoundedCornerShape(18.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(if (english) "My offline APK library" else "我的离线 APK 资源库",
+                                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                Text(if (english) "Import an APK from local storage. FreeRoute copies it into private app storage and calculates SHA-256."
+                                                    else "从手机文件中导入 APK。FreeRoute 会复制到应用私有目录并计算 SHA-256。",
+                                                    style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Button(enabled = !importing, onClick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }) {
+                                                Icon(Icons.Default.FileDownload, null)
+                                                Spacer(Modifier.width(5.dp))
+                                                Text(if (english) "Import APK" else "导入 APK")
+                                            }
+                                        }
+                                        if (importMessage.isNotBlank()) {
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(importMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                        if (importedApks.isEmpty()) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(if (english) "No local APKs yet." else "还没有导入 APK。", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                            items(shownApks, key = { it.sha256 }) { apk ->
+                                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                        Text(apk.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text("${apk.packageName} · ${apk.versionName} (${apk.versionCode})", style = MaterialTheme.typography.bodySmall)
+                                        Text(if (english) "File: ${apk.fileName} · ${formatBytes(apk.sizeBytes)}" else "文件：${apk.fileName} · ${formatBytes(apk.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                                        Spacer(Modifier.height(5.dp))
+                                        Text("SHA-256: ${apk.sha256}", style = MaterialTheme.typography.labelSmall)
+                                        Text(if (apk.signerSha256.isBlank()) (if (english) "Signer: unavailable" else "签名摘要：无法读取") else "Signer SHA-256: ${apk.signerSha256}",
+                                            style = MaterialTheme.typography.labelSmall)
+                                        Text(if (english) "Status: locally imported; trust not verified" else "状态：本地导入；来源可信度未验证",
+                                            color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
@@ -151,6 +238,77 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private fun importApk(context: Context, uri: Uri): Result<LocalApk> = runCatching {
+    val directory = File(context.filesDir, "apk-library").apply { mkdirs() }
+    val temp = File.createTempFile("import-", ".apk", directory)
+    context.contentResolver.openInputStream(uri).use { input ->
+        requireNotNull(input) { "Cannot open selected file" }.use { source -> temp.outputStream().use { source.copyTo(it) } }
+    }
+    require(temp.length() > 0L) { "Empty file" }
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(64 * 1024)
+    temp.inputStream().use { stream ->
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    val sha = digest.digest().joinToString("") { "%02x".format(it) }
+    val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+    val info: PackageInfo = context.packageManager.getPackageArchiveInfo(temp.absolutePath, flags)
+        ?: throw IllegalArgumentException("Invalid APK or package metadata unavailable")
+    val appInfo = info.applicationInfo
+    appInfo?.sourceDir = temp.absolutePath
+    appInfo?.publicSourceDir = temp.absolutePath
+    val appName = appInfo?.let { context.packageManager.getApplicationLabel(it).toString() } ?: info.packageName
+    val signatures = if (Build.VERSION.SDK_INT >= 28) {
+        info.signingInfo?.apkContentsSigners?.map { it.toByteArray() }
+    } else {
+        @Suppress("DEPRECATION")
+        info.signatures?.map { it.toByteArray() }
+    }
+    val signerDigest = signatures?.firstOrNull()?.let { bytes ->
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    } ?: ""
+    val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    val safeName = temp.nameWithoutExtension + ".apk"
+    val finalFile = File(directory, "${sha.take(16)}-$safeName")
+    if (finalFile.exists()) temp.delete() else check(temp.renameTo(finalFile)) { "Could not save APK" }
+    LocalApk(finalFile.name, finalFile.absolutePath, appName, info.packageName, info.versionName ?: "unknown",
+        versionCode, finalFile.length(), sha, signerDigest, "unverified")
+}
+
+private fun loadImportedApks(context: Context): List<LocalApk> = runCatching {
+    val raw = context.getSharedPreferences("freeroute", Context.MODE_PRIVATE).getString("local_apks", "[]") ?: "[]"
+    val array = JSONArray(raw)
+    (0 until array.length()).mapNotNull { i ->
+        val o = array.getJSONObject(i)
+        val path = o.getString("path")
+        if (!File(path).exists()) null else LocalApk(
+            o.getString("fileName"), path, o.getString("appName"), o.getString("packageName"),
+            o.getString("versionName"), o.getLong("versionCode"), o.getLong("sizeBytes"),
+            o.getString("sha256"), o.optString("signerSha256"), o.optString("status", "unverified")
+        )
+    }
+}.getOrDefault(emptyList())
+
+private fun saveImportedApks(context: Context, apks: List<LocalApk>) {
+    val array = JSONArray()
+    apks.forEach { a ->
+        array.put(JSONObject().put("fileName", a.fileName).put("path", a.path).put("appName", a.appName)
+            .put("packageName", a.packageName).put("versionName", a.versionName).put("versionCode", a.versionCode)
+            .put("sizeBytes", a.sizeBytes).put("sha256", a.sha256).put("signerSha256", a.signerSha256).put("status", a.status))
+    }
+    context.getSharedPreferences("freeroute", Context.MODE_PRIVATE).edit().putString("local_apks", array.toString()).apply()
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> "${"%.1f".format(bytes / (1024.0 * 1024.0))} MB"
+    bytes >= 1024L -> "${"%.1f".format(bytes / 1024.0)} KB"
+    else -> "$bytes B"
 }
 
 private fun openUrl(context: Context, url: String) {
