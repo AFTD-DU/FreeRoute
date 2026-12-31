@@ -1,5 +1,17 @@
 # 更新日志
 
+## [0.2.2] - 2026-12-31
+
+### Added
+- 新增离线 APK 索引 JSON 导出，通过 Android 系统保存位置选择器写出元数据备份。
+- 导出文件包含格式标识、Schema 版本、生成时间、应用名、包名、版本、文件大小、SHA-256、签名摘要和状态。
+- 明确写入 `containsApkFiles=false`：索引备份不包含 APK 二进制文件，不能单独用于恢复 APK。
+- 版本号升级至 0.2.2（versionCode 5）。
+
+### Validation
+- 源码已提交，等待 GitHub Actions Debug 构建。
+- 尚未完成真机导出与 JSON 文件解析验收。
+
 ## [0.2.1] - 2026-12-31
 
 ### Added
