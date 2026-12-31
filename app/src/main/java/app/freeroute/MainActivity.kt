@@ -38,6 +38,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import java.net.HttpURLConnection
+import java.net.URL
+
+private data class NetworkProbeResult(val name: String, val code: Int?, val elapsedMs: Long, val error: String?)
 
 private data class AppSource(val name: String, val kind: String, val warning: String, val url: String)
 private data class LocalApk(
@@ -78,6 +82,8 @@ class MainActivity : ComponentActivity() {
             var saved by remember { mutableStateOf(prefs.getStringSet("saved", emptySet())?.toSet() ?: emptySet()) }
             var importedApks by remember { mutableStateOf(loadImportedApks(this)) }
             var importMessage by remember { mutableStateOf("") }
+            var probeResults by remember { mutableStateOf<List<NetworkProbeResult>>(emptyList()) }
+            var probing by remember { mutableStateOf(false) }
             var importing by remember { mutableStateOf(false) }
             var deleteTarget by remember { mutableStateOf<LocalApk?>(null) }
             val context = LocalContext.current
@@ -173,6 +179,32 @@ class MainActivity : ComponentActivity() {
                             Text("${shown.size} VPN · ${shownApks.size} APK", style = MaterialTheme.typography.labelMedium)
                         }
                         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            item {
+                                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                                        Text(if (english) "Download route diagnostics" else "下载通道连通性检测", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        Text(if (english) "Checks HTTPS access to GitHub, raw files, jsDelivr and Gitee. This is a small connectivity probe, not an APK download test." else "检测 GitHub、源码直连、jsDelivr 和 Gitee 的 HTTPS 连通性。这里只发送小型探测请求，不等于 APK 完整下载测试。", style = MaterialTheme.typography.bodySmall)
+                                        Spacer(Modifier.height(8.dp))
+                                        Button(enabled = !probing, onClick = {
+                                            probing = true
+                                            scope.launch {
+                                                probeResults = withContext(Dispatchers.IO) { runNetworkProbes() }
+                                                probing = false
+                                            }
+                                        }) { Text(if (probing) (if (english) "Testing…" else "检测中…") else (if (english) "Test current network" else "检测当前网络")) }
+                                        probeResults.forEach { result ->
+                                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(result.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                                    Text(result.error ?: "HTTP ${result.code}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                Text(if (result.code != null && result.code in 200..499) "${result.elapsedMs} ms" else "—", style = MaterialTheme.typography.labelMedium)
+                                            }
+                                        }
+                                        Text(if (english) "Results are specific to this device and network. Re-test on mobile carriers and Wi-Fi; no mainland result is pre-filled." else "结果只代表当前设备和当前网络。请分别使用移动/联通/电信及 Wi-Fi 复测；应用不会预填任何大陆可用结论。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                             item {
                                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                                     Column(Modifier.fillMaxWidth().padding(15.dp)) {
@@ -425,4 +457,35 @@ private fun formatBytes(bytes: Long): String = when {
 
 private fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+}
+
+
+private fun runNetworkProbes(): List<NetworkProbeResult> {
+    val targets = listOf(
+        "GitHub Releases" to "https://github.com/AFTD-DU/FreeRoute/releases/latest",
+        "GitHub raw" to "https://raw.githubusercontent.com/AFTD-DU/FreeRoute/main/README.md",
+        "jsDelivr CDN" to "https://cdn.jsdelivr.net/gh/AFTD-DU/FreeRoute@main/README.md",
+        "Gitee" to "https://gitee.com/"
+    )
+    return targets.map { (name, address) ->
+        val started = System.currentTimeMillis()
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(address).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 7000
+                readTimeout = 7000
+                instanceFollowRedirects = true
+                setRequestProperty("Range", "bytes=0-0")
+                setRequestProperty("User-Agent", "FreeRoute-NetworkProbe/0.2.3")
+            }
+            val code = connection.responseCode
+            runCatching { (if (code in 200..399) connection.inputStream else connection.errorStream)?.use { it.read() } }
+            NetworkProbeResult(name, code, System.currentTimeMillis() - started, null)
+        } catch (e: Exception) {
+            NetworkProbeResult(name, null, System.currentTimeMillis() - started, e.javaClass.simpleName + ": " + (e.message ?: "connection failed"))
+        } finally {
+            connection?.disconnect()
+        }
+    }
 }
