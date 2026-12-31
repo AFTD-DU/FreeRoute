@@ -47,7 +47,8 @@ private data class AppSource(val name: String, val kind: String, val warning: St
 private data class LocalApk(
     val fileName: String, val path: String, val appName: String, val packageName: String,
     val versionName: String, val versionCode: Long, val sizeBytes: Long,
-    val sha256: String, val signerSha256: String, val status: String
+    val sha256: String, val signerSha256: String, val status: String,
+    val source: String = "本地导入", val importedAt: Long = System.currentTimeMillis(), val note: String = ""
 )
 private data class VpnResource(
     val id: String, val name: String, val provider: String,
@@ -85,6 +86,9 @@ class MainActivity : ComponentActivity() {
             var probeResults by remember { mutableStateOf<List<NetworkProbeResult>>(emptyList()) }
             var probing by remember { mutableStateOf(false) }
             var importing by remember { mutableStateOf(false) }
+            var showImportOptions by remember { mutableStateOf(false) }
+            var importSource by remember { mutableStateOf("本地导入") }
+            var importNote by remember { mutableStateOf("") }
             var deleteTarget by remember { mutableStateOf<LocalApk?>(null) }
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -127,7 +131,7 @@ class MainActivity : ComponentActivity() {
                     importing = true
                     importMessage = if (english) "Importing and checking APK…" else "正在导入并计算校验信息…"
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) { importApk(context, uri) }
+                        val result = withContext(Dispatchers.IO) { importApk(context, uri, importSource, importNote) }
                         importing = false
                         if (result.isSuccess) {
                             val apk = result.getOrThrow()
@@ -241,7 +245,7 @@ class MainActivity : ComponentActivity() {
                                                     else "从手机文件中导入 APK。FreeRoute 会复制到应用私有目录并计算 SHA-256。",
                                                     style = MaterialTheme.typography.bodySmall)
                                             }
-                                            Button(enabled = !importing, onClick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) }) {
+                                            Button(enabled = !importing, onClick = { showImportOptions = true }) {
                                                 Icon(Icons.Default.FileDownload, null)
                                                 Spacer(Modifier.width(5.dp))
                                                 Text(if (english) "Import APK" else "导入 APK")
@@ -277,6 +281,9 @@ class MainActivity : ComponentActivity() {
                                         Text("SHA-256: ${apk.sha256}", style = MaterialTheme.typography.labelSmall)
                                         Text(if (apk.signerSha256.isBlank()) (if (english) "Signer: unavailable" else "签名摘要：无法读取") else "Signer SHA-256: ${apk.signerSha256}",
                                             style = MaterialTheme.typography.labelSmall)
+                                        Text(if (english) "Source: ${apk.source} (user-declared; unverified)" else "来源：${apk.source}（用户声明，未验证）", style = MaterialTheme.typography.labelSmall)
+                                        Text(if (english) "Imported: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(apk.importedAt))}" else "导入时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(apk.importedAt))}", style = MaterialTheme.typography.labelSmall)
+                                        if (apk.note.isNotBlank()) Text(if (english) "Note: ${apk.note}" else "备注：${apk.note}", style = MaterialTheme.typography.labelSmall)
                                         Text(if (english) "Status: locally imported; trust not verified" else "状态：本地导入；来源可信度未验证",
                                             color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
                                         Spacer(Modifier.height(8.dp))
@@ -329,6 +336,31 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (showImportOptions) {
+                    AlertDialog(
+                        onDismissRequest = { showImportOptions = false },
+                        title = { Text(if (english) "APK import details" else "APK 导入信息") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(if (english) "Select the claimed source. This is user-provided information, not a trust verification." else "选择 APK 来源。该信息由用户声明，不代表来源已通过可信验证。", style = MaterialTheme.typography.bodySmall)
+                                listOf("本地导入", "Google Play", "APKPure", "APKMirror", "Uptodown", "F-Droid", "开发者官网", "GitHub Releases", "其他").forEach { option ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = importSource == option, onClick = { importSource = option })
+                                        Text(option, modifier = Modifier.padding(start = 4.dp))
+                                    }
+                                }
+                                OutlinedTextField(value = importNote, onValueChange = { importNote = it.take(160) }, label = { Text(if (english) "Note (optional)" else "备注（可选）") }, singleLine = true)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showImportOptions = false
+                                picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
+                            }) { Text(if (english) "Choose APK" else "选择 APK") }
+                        },
+                        dismissButton = { TextButton(onClick = { showImportOptions = false }) { Text(if (english) "Cancel" else "取消") } }
+                    )
+                }
                 if (deleteTarget != null) {
                     val target = deleteTarget!!
                     AlertDialog(
@@ -359,7 +391,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun importApk(context: Context, uri: Uri): Result<LocalApk> = runCatching {
+private fun importApk(context: Context, uri: Uri, source: String, note: String): Result<LocalApk> = runCatching {
     val directory = File(context.filesDir, "apk-library").apply { mkdirs() }
     val temp = File.createTempFile("import-", ".apk", directory)
     context.contentResolver.openInputStream(uri).use { input ->
@@ -398,7 +430,7 @@ private fun importApk(context: Context, uri: Uri): Result<LocalApk> = runCatchin
     val finalFile = File(directory, "${sha.take(16)}-$safeName")
     if (finalFile.exists()) temp.delete() else check(temp.renameTo(finalFile)) { "Could not save APK" }
     LocalApk(finalFile.name, finalFile.absolutePath, appName, info.packageName, info.versionName ?: "unknown",
-        versionCode, finalFile.length(), sha, signerDigest, "unverified")
+        versionCode, finalFile.length(), sha, signerDigest, "unverified", source, System.currentTimeMillis(), note.trim())
 }
 
 private fun exportApkIndex(context: Context, uri: Uri, apks: List<LocalApk>) {
@@ -413,7 +445,10 @@ private fun exportApkIndex(context: Context, uri: Uri, apks: List<LocalApk>) {
             .put("sizeBytes", a.sizeBytes)
             .put("sha256", a.sha256)
             .put("signerSha256", a.signerSha256)
-            .put("status", a.status))
+            .put("status", a.status)
+            .put("source", a.source)
+            .put("importedAt", a.importedAt)
+            .put("note", a.note))
     }
     val root = JSONObject()
         .put("format", "freeroute-apk-index")
@@ -434,7 +469,8 @@ private fun loadImportedApks(context: Context): List<LocalApk> = runCatching {
         if (!File(path).exists()) null else LocalApk(
             o.getString("fileName"), path, o.getString("appName"), o.getString("packageName"),
             o.getString("versionName"), o.getLong("versionCode"), o.getLong("sizeBytes"),
-            o.getString("sha256"), o.optString("signerSha256"), o.optString("status", "unverified")
+            o.getString("sha256"), o.optString("signerSha256"), o.optString("status", "unverified"),
+            o.optString("source", "本地导入"), o.optLong("importedAt", 0L), o.optString("note", "")
         )
     }
 }.getOrDefault(emptyList())
@@ -444,7 +480,8 @@ private fun saveImportedApks(context: Context, apks: List<LocalApk>) {
     apks.forEach { a ->
         array.put(JSONObject().put("fileName", a.fileName).put("path", a.path).put("appName", a.appName)
             .put("packageName", a.packageName).put("versionName", a.versionName).put("versionCode", a.versionCode)
-            .put("sizeBytes", a.sizeBytes).put("sha256", a.sha256).put("signerSha256", a.signerSha256).put("status", a.status))
+            .put("sizeBytes", a.sizeBytes).put("sha256", a.sha256).put("signerSha256", a.signerSha256).put("status", a.status)
+            .put("source", a.source).put("importedAt", a.importedAt).put("note", a.note))
     }
     context.getSharedPreferences("freeroute", Context.MODE_PRIVATE).edit().putString("local_apks", array.toString()).apply()
 }
