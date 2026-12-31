@@ -471,7 +471,7 @@ private fun runNetworkProbes(): List<NetworkProbeResult> {
         val started = System.currentTimeMillis()
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(address).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 7000
                 readTimeout = 7000
@@ -479,8 +479,9 @@ private fun runNetworkProbes(): List<NetworkProbeResult> {
                 setRequestProperty("Range", "bytes=0-0")
                 setRequestProperty("User-Agent", "FreeRoute-NetworkProbe/0.2.3")
             }
-            val code = connection.responseCode
-            runCatching { (if (code in 200..399) connection.inputStream else connection.errorStream)?.use { it.read() } }
+            connection = conn
+            val code = conn.responseCode
+            runCatching { (if (code in 200..399) conn.inputStream else conn.errorStream)?.use { it.read() } }
             NetworkProbeResult(name, code, System.currentTimeMillis() - started, null)
         } catch (e: Exception) {
             NetworkProbeResult(name, null, System.currentTimeMillis() - started, e.javaClass.simpleName + ": " + (e.message ?: "connection failed"))
