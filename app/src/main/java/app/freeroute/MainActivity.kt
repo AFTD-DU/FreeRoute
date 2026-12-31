@@ -45,6 +45,7 @@ private val vpnResources = listOf(
     VpnResource("hide-me", "hide.me VPN", "eVenture Ltd.", "免费套餐限制请以官方页面为准。", "Check official page for free-tier limits.", "候选备用服务。中国大陆可用性未实测。", "Alternative service. Mainland China not tested.", "https://hide.me/en/pricing", "https://hide.me/en/software/android")
 )
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
