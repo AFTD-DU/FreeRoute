@@ -8,7 +8,7 @@
 - 版本号升级至 0.2.3（versionCode 6）。
 
 ### Validation
-- GitHub Actions Debug 构建验证待完成。
+- GitHub Actions Debug 构建成功（run `52932546336`），APK 已生成并通过 ZIP 完整性检查。
 - 尚无中国大陆移动/联通/电信/Wi-Fi 实测记录。
 
 # 更新日志
