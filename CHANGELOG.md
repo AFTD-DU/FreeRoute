@@ -1,5 +1,15 @@
 # 更新日志
 
+## 国内镜像部署准备（不改变 APK 版本号）
+
+- 新增 `mirror/` 静态目录：索引、更新清单和简易状态页，为 EdgeOne Pages 免费托管准备部署内容。
+- README 增加 EdgeOne Pages 一键部署入口，待维护者登录并授权 GitHub 后才能生成线上地址。
+- 明确 EdgeOne 免费版只用于静态元数据，不承载 APK 安装包；APK 镜像另行评估 Gitee Release 附件。
+- Gitee Pages 已下架，停止将其列为 Pages 部署选项。
+- 当前镜像仍未上线，尚无大陆网络实测数据。
+
+# 更新日志
+
 ## 0.2.5
 
 - 新增 APK 索引 JSON 导入/恢复；仅接受 `freeroute-apk-index` Schema 1 元数据清单，不将索引误当作 APK 文件包。
