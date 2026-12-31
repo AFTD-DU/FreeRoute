@@ -34,9 +34,19 @@
 注意：SHA-256 用于确认下载文件与此构建产物一致，不代表 APK 本身经过安全审计。
 
 
-## 0.2.2 Debug（待构建）
+## 0.2.2 Debug
+
 - 版本号：0.2.2（versionCode 5）
 - 变更：本地 APK 元数据索引 JSON 导出（不包含 APK 文件）
 - 功能代码提交：`17f5456bff8d19a02f8f7bb41a30ae29711a1947`
-- 构建状态：等待 GitHub Actions
-- 真机验证：未完成
+- 工作流运行：[52931400020](https://github.com/AFTD-DU/FreeRoute/actions/runs/52931400020)
+- 构建结果：成功（APK assemble 与 artifact upload 步骤均成功）
+- Artifact ID：`18315279216`
+- APK：`app-debug.apk`
+- 文件大小：16,421,413 bytes
+- SHA-256：`45631b4381cb0a11e068744ab1782c738aeb03c1ba1247f376e036e89b164600`
+- 包类型：Debug（调试签名），不是正式 Release 签名
+- 验证：Artifact ZIP 与 APK ZIP 完整性检查通过
+- 尚未验证：真实 Android 设备安装、索引导出与 JSON 文件内容在目标设备上的体验
+
+注意：索引文件只包含元数据，不包含 APK 二进制文件；SHA-256 不代表 APK 经过安全审计。
