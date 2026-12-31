@@ -48,7 +48,7 @@ private data class LocalApk(
     val fileName: String, val path: String, val appName: String, val packageName: String,
     val versionName: String, val versionCode: Long, val sizeBytes: Long,
     val sha256: String, val signerSha256: String, val status: String,
-    val source: String = "本地导入", val importedAt: Long = System.currentTimeMillis(), val note: String = ""
+    val source: String = "本地导入", val importedAt: Long = System.currentTimeMillis(), val note: String = "", val filePresent: Boolean = true
 )
 private data class VpnResource(
     val id: String, val name: String, val provider: String,
@@ -102,6 +102,23 @@ class MainActivity : ComponentActivity() {
                         } else {
                             (if (english) "Index export failed: " else "索引导出失败：") + (result.exceptionOrNull()?.message ?: "Unknown error")
                         }
+                    }
+                }
+            }
+            val indexImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    importing = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { importApkIndex(context, uri, importedApks) }
+                        importing = false
+                        if (result.isSuccess) {
+                            val restored = result.getOrThrow()
+                            importedApks = restored.items
+                            saveImportedApks(context, importedApks)
+                            importMessage = if (english) "Restored ${restored.added} metadata record(s); local APK files preserved."
+                                else "索引恢复完成：新增 ${restored.added} 条元数据记录；本地 APK 文件已保留。"
+                        } else importMessage = (if (english) "Index import failed: " else "索引导入失败：") +
+                            (result.exceptionOrNull()?.message ?: "Invalid index")
                     }
                 }
             }
@@ -250,6 +267,9 @@ class MainActivity : ComponentActivity() {
                                                 Spacer(Modifier.width(5.dp))
                                                 Text(if (english) "Import APK" else "导入 APK")
                                             }
+                                            OutlinedButton(enabled = !importing, onClick = {
+                                                indexImporter.launch(arrayOf("application/json", "text/json", "*/*"))
+                                            }) { Icon(Icons.Default.FileDownload, null); Spacer(Modifier.width(4.dp)); Text(if (english) "Import index" else "导入索引") }
                                         }
                                         if (importMessage.isNotBlank()) {
                                             Spacer(Modifier.height(6.dp))
@@ -276,7 +296,11 @@ class MainActivity : ComponentActivity() {
                                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                         Text(apk.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         Text("${apk.packageName} · ${apk.versionName} (${apk.versionCode})", style = MaterialTheme.typography.bodySmall)
-                                        Text(if (english) "File: ${apk.fileName} · ${formatBytes(apk.sizeBytes)}" else "文件：${apk.fileName} · ${formatBytes(apk.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                                        if (apk.filePresent) {
+                                            Text(if (english) "File: ${apk.fileName} · ${formatBytes(apk.sizeBytes)}" else "文件：${apk.fileName} · ${formatBytes(apk.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                                        } else {
+                                            Text(if (english) "Index-only record · APK file is not on this device" else "仅索引记录 · 本机没有对应 APK 文件", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                        }
                                         Spacer(Modifier.height(5.dp))
                                         Text("SHA-256: ${apk.sha256}", style = MaterialTheme.typography.labelSmall)
                                         Text(if (apk.signerSha256.isBlank()) (if (english) "Signer: unavailable" else "签名摘要：无法读取") else "Signer SHA-256: ${apk.signerSha256}",
@@ -288,7 +312,7 @@ class MainActivity : ComponentActivity() {
                                             color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
                                         Spacer(Modifier.height(8.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedButton(onClick = {
+                                            if (apk.filePresent) OutlinedButton(onClick = {
                                                 exportTarget = apk
                                                 exporter.launch(apk.fileName)
                                             }) {
@@ -366,13 +390,19 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { deleteTarget = null },
                         title = { Text(if (english) "Delete local APK?" else "删除本地 APK？") },
-                        text = { Text(if (english) "This removes the copied APK and its local record. The original file is not affected."
-                            else "这将删除应用私有目录中的 APK 副本及其记录，不会影响手机原始文件。") },
+                        text = { Text(if (!target.filePresent) {
+                            if (english) "This removes only the index record; no APK file will be deleted."
+                            else "这只会删除索引记录，不会删除任何 APK 文件。"
+                        } else {
+                            if (english) "This removes the copied APK and its local record. The original file is not affected."
+                            else "这将删除应用私有目录中的 APK 副本及其记录，不会影响手机原始文件。"
+                        }) },
                         confirmButton = {
                             TextButton(onClick = {
-                                val removed = runCatching { File(target.path).delete() }.getOrDefault(false)
-                                if (removed || !File(target.path).exists()) {
-                                    importedApks = importedApks.filterNot { it.sha256 == target.sha256 }
+                                val removed = if (!target.filePresent) true else
+                                    runCatching { File(target.path).delete() || !File(target.path).exists() }.getOrDefault(false)
+                                if (removed) {
+                                    importedApks = importedApks.filterNot { indexKey(it) == indexKey(target) }
                                     saveImportedApks(context, importedApks)
                                     importMessage = if (english) "Local APK deleted." else "本地 APK 已删除。"
                                 } else {
@@ -448,7 +478,7 @@ private fun exportApkIndex(context: Context, uri: Uri, apks: List<LocalApk>) {
             .put("status", a.status)
             .put("source", a.source)
             .put("importedAt", a.importedAt)
-            .put("note", a.note))
+            .put("note", a.note).put("filePresent", a.filePresent))
     }
     val root = JSONObject()
         .put("format", "freeroute-apk-index")
@@ -465,12 +495,13 @@ private fun loadImportedApks(context: Context): List<LocalApk> = runCatching {
     val array = JSONArray(raw)
     (0 until array.length()).mapNotNull { i ->
         val o = array.getJSONObject(i)
-        val path = o.getString("path")
-        if (!File(path).exists()) null else LocalApk(
+        val filePresent = o.optBoolean("filePresent", true)
+        val path = o.optString("path", "")
+        if (filePresent && (path.isBlank() || !File(path).isFile)) null else LocalApk(
             o.getString("fileName"), path, o.getString("appName"), o.getString("packageName"),
             o.getString("versionName"), o.getLong("versionCode"), o.getLong("sizeBytes"),
             o.getString("sha256"), o.optString("signerSha256"), o.optString("status", "unverified"),
-            o.optString("source", "本地导入"), o.optLong("importedAt", 0L), o.optString("note", "")
+            o.optString("source", "本地导入"), o.optLong("importedAt", 0L), o.optString("note", ""), filePresent
         )
     }
 }.getOrDefault(emptyList())
@@ -481,9 +512,55 @@ private fun saveImportedApks(context: Context, apks: List<LocalApk>) {
         array.put(JSONObject().put("fileName", a.fileName).put("path", a.path).put("appName", a.appName)
             .put("packageName", a.packageName).put("versionName", a.versionName).put("versionCode", a.versionCode)
             .put("sizeBytes", a.sizeBytes).put("sha256", a.sha256).put("signerSha256", a.signerSha256).put("status", a.status)
-            .put("source", a.source).put("importedAt", a.importedAt).put("note", a.note))
+            .put("source", a.source).put("importedAt", a.importedAt).put("note", a.note).put("filePresent", a.filePresent))
     }
     context.getSharedPreferences("freeroute", Context.MODE_PRIVATE).edit().putString("local_apks", array.toString()).apply()
+}
+
+
+private data class IndexRestore(val items: List<LocalApk>, val added: Int)
+private fun indexKey(a: LocalApk) = "\${a.packageName}|\${a.versionCode}|\${a.sha256.lowercase()}"
+
+private fun importApkIndex(context: Context, uri: Uri, existing: List<LocalApk>): Result<IndexRestore> = runCatching {
+    val raw = context.contentResolver.openInputStream(uri).use { input ->
+        requireNotNull(input) { "Cannot open index" }.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+    require(raw.length <= 2 * 1024 * 1024) { "Index exceeds 2 MiB" }
+    val root = JSONObject(raw)
+    require(root.optString("format") == "freeroute-apk-index") { "Unsupported index format" }
+    require(root.optInt("schemaVersion", -1) == 1) { "Unsupported schema version" }
+    require(!root.optBoolean("containsApkFiles", true)) { "Only metadata indexes are supported" }
+    val entries = root.optJSONArray("items") ?: throw IllegalArgumentException("Missing items")
+    require(entries.length() <= 1000) { "Too many index records" }
+    val candidates = (0 until entries.length()).map { i ->
+        val o = entries.getJSONObject(i)
+        val name = o.optString("appName")
+        val pkg = o.optString("packageName")
+        val ver = o.optString("versionName", "unknown")
+        val hash = o.optString("sha256").lowercase()
+        val signer = o.optString("signerSha256").lowercase()
+        val code = o.optLong("versionCode", -1L)
+        val size = o.optLong("sizeBytes", -1L)
+        require(name.isNotBlank() && name.length <= 200) { "Invalid app name at item $i" }
+        require(pkg.matches(Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$")) && pkg.length <= 255) { "Invalid package at item $i" }
+        require(ver.isNotBlank() && ver.length <= 100 && code >= 0L) { "Invalid version at item $i" }
+        require(size in 0L..(2L * 1024L * 1024L * 1024L)) { "Invalid file size at item $i" }
+        require(hash.matches(Regex("^[a-f0-9]{64}$"))) { "Invalid SHA-256 at item $i" }
+        require(signer.isEmpty() || signer.matches(Regex("^[a-f0-9]{64}$"))) { "Invalid signer digest at item $i" }
+        LocalApk(o.optString("fileName", "$pkg-$ver.apk").take(180), "", name, pkg, ver, code, size, hash, signer,
+            "metadata-only", o.optString("source", "索引导入").take(80),
+            o.optLong("importedAt", System.currentTimeMillis()).coerceAtLeast(0L), o.optString("note", "").take(160), false)
+    }
+    val merged = existing.toMutableList()
+    var added = 0
+    candidates.forEach { candidate ->
+        if (merged.none { indexKey(it) == indexKey(candidate) }) {
+            merged.add(candidate)
+            added++
+        }
+        // Existing records, especially real local APK files, always win on identity collision.
+    }
+    IndexRestore(merged, added)
 }
 
 private fun formatBytes(bytes: Long): String = when {
