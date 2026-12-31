@@ -20,6 +20,7 @@
 - [x] VPN 候选目录、搜索与本地收藏
 - [x] 多渠道来源入口：Google Play、APKPure、APKMirror、Uptodown、F-Droid、GitHub
 - [x] 第三方来源风险提示
+- [x] 机器可读来源清单：`catalog/sources.json`
 - [x] 中国大陆可用性标记为“未实测”
 - [ ] 应用级多渠道搜索和版本聚合
 - [ ] APK 下载、SHA-256 与 Android 签名证书校验
