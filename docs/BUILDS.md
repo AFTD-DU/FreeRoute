@@ -1,3 +1,13 @@
+## 0.2.3 Debug（构建验证中）
+
+- 版本号：0.2.3（versionCode 6）
+- 变更：增加当前网络下 GitHub Releases、GitHub raw、jsDelivr、Gitee HTTPS 连通性探测。
+- 构建源码提交：待 CI 确认。
+- 工作流运行：待 CI 确认。
+- APK / SHA-256：构建成功后补录。
+- 中国大陆网络：未实测。
+- 诊断功能只做小型 HTTPS 请求，不代表 APK 文件下载成功。
+
 # 构建记录
 
 ## 0.2.0 Debug
