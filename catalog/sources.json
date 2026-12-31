@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-31",
+  "policy": {
+    "mainland_china_status_default": "untested",
+    "third_party_sources_are_trusted_by_default": false,
+    "require_sha256_before_install": true,
+    "require_signing_certificate_comparison_when_baseline_exists": true
+  },
+  "sources": [
+    {"id":"google-play","name":"Google Play","kind":"official_store","trust_tier":"official_platform","url":"https://play.google.com/store/search?q=android%20apps&c=apps","mainland_china_status":"untested"},
+    {"id":"developer-site","name":"Developer official website","kind":"developer_distribution","trust_tier":"official_if_domain_verified","url":null,"mainland_china_status":"untested"},
+    {"id":"github-releases","name":"GitHub Releases","kind":"developer_release","trust_tier":"verify_repository_owner","url":"https://github.com/","mainland_china_status":"untested"},
+    {"id":"fdroid","name":"F-Droid","kind":"open_source_repository","trust_tier":"repository_signature_required","url":"https://f-droid.org/","mainland_china_status":"untested"},
+    {"id":"apkpure","name":"APKPure","kind":"third_party_mirror","trust_tier":"third_party_verify_each_package","url":"https://apkpure.com/","mainland_china_status":"untested"},
+    {"id":"apkmirror","name":"APKMirror","kind":"third_party_mirror","trust_tier":"third_party_verify_each_package","url":"https://www.apkmirror.com/","mainland_china_status":"untested"},
+    {"id":"uptodown","name":"Uptodown","kind":"third_party_store","trust_tier":"third_party_verify_each_package","url":"https://en.uptodown.com/android","mainland_china_status":"untested"},
+    {"id":"local-import","name":"Local APK import","kind":"user_owned_file","trust_tier":"unverified_until_checked","url":null,"mainland_china_status":"offline"}
+  ]
+}
