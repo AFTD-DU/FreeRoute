@@ -1,3 +1,14 @@
+# 更新日志
+
+## 0.2.4
+
+- APK 导入前增加来源声明选择：本地导入、Google Play、APKPure、APKMirror、Uptodown、F-Droid、开发者官网、GitHub Releases、其他。
+- 记录 APK 导入时间与可选备注。
+- 来源明确标注为用户声明、未验证；不把来源选择等同于签名可信验证。
+- APK 索引 JSON 和本地持久化记录同步包含来源、导入时间、备注。
+- 版本号：0.2.4；versionCode：7。
+- CI 构建与 APK 校验：待验证。
+
 ## [0.2.3] - 2026-12-31
 
 ### Added
