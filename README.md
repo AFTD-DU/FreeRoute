@@ -36,7 +36,7 @@
 - [ ] 大陆运营商网络可达性测试记录
 - [ ] 国内可信备用下载和镜像配置
 - [ ] 在线索引更新、过期资源告警
-- [x] GitHub Actions Debug 构建验证（0.1.1、0.2.0、0.2.1、0.2.2 已通过）
+- [x] GitHub Actions Debug 构建验证（0.1.1、0.2.0、0.2.1、0.2.2、0.2.3 已通过）
 - [ ] 真机测试和正式 Release
 
 ## APK 来源策略
@@ -92,5 +92,6 @@ gradle :app:assembleDebug
 | 0.2.0 | 本地 APK 资源库 MVP | 本地 APK 导入、包信息解析、SHA-256 和签名摘要记录；CI 已通过，未完成真机验收 |
 | 0.2.1 | 本地 APK 管理增强 | 新增 APK 导出与删除；CI Debug 构建成功，真机验收待完成 |
 | 0.2.2 | 离线索引备份 | 新增本地 APK 元数据 JSON 导出；CI Debug 构建成功，真机验收待完成 |
+| 0.2.3 | 下载通道诊断 | 新增 GitHub Releases/raw、jsDelivr、Gitee HTTPS 探测；CI Debug 构建成功，真机和大陆网络验收待完成 |
 
 每次代码更新同步维护 README、CHANGELOG、路线图、来源清单和版本号。功能状态以代码、CI 和测试证据为准。
