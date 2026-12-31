@@ -60,7 +60,7 @@
 
 不收集账号密码，不托管来源不明的代理节点，不静默安装 APK。下载后应核验哈希并尽可能比对可信签名证书。当前版本支持本地 APK 导入和摘要计算，但尚未实现可信签名基准比对、在线下载或自动安装。
 
-详见 [需求](docs/REQUIREMENTS.md)、[安全说明](docs/SECURITY.md)、[网络测试规范](docs/NETWORK_TESTING.md) 和 [来源清单](docs/SOURCES.md)。
+详见 [需求](docs/REQUIREMENTS.md)、[安全说明](docs/SECURITY.md)、[网络测试规范](docs/NETWORK_TESTING.md)、[来源清单](docs/SOURCES.md) 和 [构建记录](docs/BUILDS.md)。
 
 ## 构建
 
