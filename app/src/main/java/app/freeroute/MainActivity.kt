@@ -273,7 +273,8 @@ private fun importApk(context: Context, uri: Uri): Result<LocalApk> = runCatchin
     val signerDigest = signatures?.firstOrNull()?.let { bytes ->
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     } ?: ""
-    val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    @Suppress("DEPRECATION")
+    val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
     val safeName = temp.nameWithoutExtension + ".apk"
     val finalFile = File(directory, "${sha.take(16)}-$safeName")
     if (finalFile.exists()) temp.delete() else check(temp.renameTo(finalFile)) { "Could not save APK" }
