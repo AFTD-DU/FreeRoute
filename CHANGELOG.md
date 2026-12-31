@@ -8,7 +8,7 @@
 - 版本号升级至 0.2.1（versionCode 4）。
 
 ### Validation
-- 源码已提交，等待 GitHub Actions Debug 构建结果。
+- GitHub Actions Debug 构建成功，APK 已生成并通过 ZIP 完整性检查。
 - 尚未完成 Android 真机导出、删除和重启后数据持久化测试。
 
 ## [0.2.0] - 2026-12-31
