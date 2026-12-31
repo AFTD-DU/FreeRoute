@@ -29,6 +29,18 @@
 注意：SHA-256 用于确认文件与此构建产物一致，不代表 APK 本身经过安全审计。CI Artifact 有过期时间，不应视为长期下载镜像。
 
 
+## 0.2.3 Debug
+
+- 版本号：0.2.3（versionCode 6）
+- 构建源码提交：`0ecf4975ebaded7877974699fb207b5c0c0d4c90`
+- 工作流运行：[52933241675](https://github.com/AFTD-DU/FreeRoute/actions/runs/52933241675)
+- 构建结果：成功；Assemble debug APK 与 Upload debug APK 均成功。
+- Artifact ID：`18316418432`
+- APK 大小：16,437,856 bytes
+- SHA-256：`e4e75800fd82c4fa8c91872065a559895e11dc194e99ed5322bf707ab30e7f0c`
+- 验证：Artifact ZIP 与 APK ZIP 完整性检查通过；未完成真机安装或中国大陆网络实测。
+- 发布状态：无 v0.2.3 GitHub Release。
+
 ## 0.2.0 Debug
 
 - 构建方式：GitHub Actions / Android CI
