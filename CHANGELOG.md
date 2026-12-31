@@ -1,3 +1,16 @@
+## [0.2.3] - 2026-12-31
+
+### Added
+- 新增下载通道 HTTPS 连通性诊断，探测 GitHub Releases、GitHub raw、jsDelivr 和 Gitee 的响应状态及耗时。
+- 诊断结果按当前设备和当前网络实时生成，不预置中国大陆可用结论。
+- 明确区分网站/索引 HTTPS 连通性、APK 完整下载和 VPN 隧道连通性。
+- 增加 Android INTERNET 普通权限；探测仅发送小型 Range 请求，不下载完整 APK。
+- 版本号升级至 0.2.3（versionCode 6）。
+
+### Validation
+- GitHub Actions Debug 构建验证待完成。
+- 尚无中国大陆移动/联通/电信/Wi-Fi 实测记录。
+
 # 更新日志
 
 ## [0.2.2] - 2026-12-31
