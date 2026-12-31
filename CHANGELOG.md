@@ -9,7 +9,7 @@
 - 版本号升级至 0.2.2（versionCode 5）。
 
 ### Validation
-- 源码已提交，等待 GitHub Actions Debug 构建。
+- GitHub Actions Debug 构建成功，APK 已生成并通过 ZIP 完整性检查。
 - 尚未完成真机导出与 JSON 文件解析验收。
 
 ## [0.2.1] - 2026-12-31
