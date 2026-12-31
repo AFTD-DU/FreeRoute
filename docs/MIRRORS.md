@@ -16,7 +16,7 @@
 
 ### APK 大文件分发
 
-目前没有确认可长期免费、允许 APK 二进制分发、且中国大陆可稳定访问的公共托管服务。不能把免费静态网站托管直接当作 APK 文件仓库。后续可以测试 GitCode/Gitee Release 等仓库附件能力，但必须确认平台规则、文件大小限制、下载稳定性和大陆网络实测；如均不合适，则需要对象存储，可能产生流量费用。
+**Gitee Release 附件是当前最有希望的零成本 APK 镜像候选**：Gitee 官方帮助允许发行版附加文件，单附件不超过 100 MB、仓库附件总量不超过 1 GB（推荐项目等配额可能更高）。FreeRoute 0.2.5 APK 约 16.4 MB，满足单文件大小限制；但必须由项目维护者创建/授权 Gitee 仓库并上传，且需确认账户额度、匿名下载和大陆网络真实下载。Gitee 官方发行版附件说明：[创建 Release](https://help.gitee.com/repository/release/create)。这不是 Gitee Pages，附件托管与 Pages 下线是两回事。
 
 ### 不再采用的方案
 
@@ -46,7 +46,7 @@
 - 已准备 EdgeOne Pages 静态镜像目录：`mirror/`。
 - README 已加入一键部署入口；仍需用户登录 EdgeOne 并授权 GitHub，平台 URL 尚未生成。
 - `mirror/index.json` 当前明确标记 staging、APK 未发布、无 APK 下载地址。
-- Gitee Pages 已下架；未创建大陆对象存储桶；APK 大文件镜像尚未部署。
+- Gitee Pages 已下架；Gitee Release 附件已列为 APK 免费镜像候选，但尚未获得仓库写入授权/上传 APK。
 - 尚未从中国大陆移动、联通、电信及家庭宽带完成真实下载测试。
 - 当前不宣称国内镜像已上线或大陆下载可用。
 
