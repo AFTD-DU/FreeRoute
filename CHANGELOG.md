@@ -6,6 +6,7 @@
 - 产品定位扩展为全球多渠道 Android 应用资源目录，不再局限于 VPN。
 - 增加 Google Play、APKPure、APKMirror、Uptodown、F-Droid、GitHub Releases 来源入口。
 - 增加第三方 APK 来源风险提示。
+- 增加机器可读来源清单 `catalog/sources.json`，记录来源类型、信任策略和默认网络状态。
 - 将中国大陆网络直连兼容性列为 P0 验收要求。
 - 新增需求、来源策略和网络测试文档。
 
