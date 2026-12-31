@@ -6,7 +6,7 @@
 - 导入前校验格式、Schema 版本、最多 1000 条记录、文件大小/字段长度、包名格式及 SHA-256/签名摘要格式。
 - 新增 `filePresent` 状态，明确区分本地真实 APK 与仅索引记录；旧记录默认按真实文件兼容读取。
 - 索引记录不生成虚假文件路径、不覆盖已有真实 APK；仅索引记录禁用 APK 导出，删除时只移除索引元数据。
-- 版本号：0.2.5；versionCode：8。GitHub Actions 构建验证中，构建产物与哈希待 CI 完成后补录。
+- 版本号：0.2.5；versionCode：8。GitHub Actions Debug 构建成功（run `52936077821`，Artifact ID `18318525245`）；APK 大小 16,437,863 bytes，SHA-256 `667f0e8e10bd0ca877f3ae14e7c5337dda319b1631b1ebf404e4629c8dba37c5`；Artifact ZIP 与 APK ZIP 完整性检查通过。尚未完成真机安装及索引导入/导出往返测试。
 
 ## 0.2.4（镜像架构文档补充）
 
