@@ -4,9 +4,10 @@
 - [x] 定义多渠道资源定位与安全边界
 - [x] 增加 Google Play、APKPure、APKMirror、Uptodown、F-Droid、GitHub 入口
 - [ ] 应用级搜索与多来源结果聚合
+- [x] 增加 GitHub Releases / raw / jsDelivr / Gitee 当前网络 HTTPS 探测（0.2.3；仅诊断）
 - [ ] 中国大陆直连索引/更新服务选型与部署
 - [ ] 移动 / 联通 / 电信 / Wi-Fi 可达性测试
-- [ ] 官网、下载文件、更新 API 分开检测
+- [ ] 官网、下载文件、更新 API 分开检测（当前版本只做渠道端点探测，尚未验证真实 APK 下载）
 
 ## P1 — APK 安全与离线
 - [ ] APK 下载与断点续传
