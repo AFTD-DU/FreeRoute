@@ -4,8 +4,12 @@
 
 - 版本号：0.2.5（versionCode 8）
 - 变更：APK 元数据索引 JSON 导入/恢复；校验索引结构和字段；区分真实本地 APK 与仅索引记录，保护已有真实文件。
-- 功能代码提交：`eca57cc98e1014df0d8f39a49e1e0676bf08190c`；版本号提交：`b28ac8e8fb05e8e38c3753d9eaf2ddfea965d3d3`；身份键修复：`7326aaab63c1cb1d54225fddebc600895e5b`。
-- CI 构建、Artifact、APK 大小、SHA-256：待最新 workflow 完成后补录。
+- 功能代码提交：`eca57cc98e1014df0d8f39a49e1e0676bf08190c`；版本号提交：`b28ac8e8fb05e8e38c3753d9eaf2ddfea965d3d3`；身份键修复：`7326aaab63c1cb1d54225fddebc600895b34c33b`。
+- 构建时源码 HEAD：`7326aaab63c1cb1d54225fddebc600895b34c33b`。
+- 工作流运行：[52936077821](https://github.com/AFTD-DU/FreeRoute/actions/runs/52936077821)，Assemble debug APK 与 Upload debug APK 均成功。
+- Artifact ID：`18318525245`（临时 CI 产物，保留至 2027-03-31）。
+- APK 大小：16,437,863 bytes；SHA-256：`667f0e8e10bd0ca877f3ae14e7c5337dda319b1631b1ebf404e4629c8dba37c5`。
+- 验证：Artifact ZIP 与 APK ZIP 完整性检查通过；包类型为 Debug，不是正式 Release 签名。
 - 真机安装/索引往返测试与中国大陆网络实测：未完成。
 
 ## 0.2.4 Debug
