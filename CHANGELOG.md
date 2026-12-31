@@ -8,8 +8,8 @@
 - 版本号升级至 0.2.3（versionCode 6）。
 
 ### Validation
-- GitHub Actions Debug 构建成功（run `52932546336`），APK 已生成并通过 ZIP 完整性检查。
-- 尚无中国大陆移动/联通/电信/Wi-Fi 实测记录。
+- GitHub Actions Debug 构建成功（run `52933241675`；源码提交 `0ecf4975ebaded7877974699fb207b5c0c0d4c90`；Artifact ID `18316418432`）。APK 文件大小 16,437,856 bytes，SHA-256 `e4e75800fd82c4fa8c91872065a559895e11dc194e99ed5322bf707ab30e7f0c`；Artifact ZIP 与 APK ZIP 完整性检查通过。
+- 尚无中国大陆移动/联通/电信/Wi-Fi 实测记录；0.2.3 尚未创建 v0.2.3 标签，因此没有 GitHub Release。未完成真机安装测试。
 
 # 更新日志
 
