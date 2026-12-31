@@ -4,8 +4,14 @@
 
 - 版本号：0.2.4（versionCode 7）
 - 变更：APK 导入时记录来源声明、导入时间和备注；索引 JSON 同步导出这些元数据。
-- 构建状态：待 GitHub Actions 验证。
-- APK、Artifact ID、文件大小、SHA-256：构建成功后补录。
+- 构建源码提交：`1571e5536f6cbc56bb394f07a267ab47956f768a`（APK 来源/时间/备注功能）；构建时仓库 HEAD：`c8001958740f7ca291dcaf95c64cbeb2c870a377`。
+- 工作流运行：[52934398111](https://github.com/AFTD-DU/FreeRoute/actions/runs/52934398111)。
+- 构建结果：Assemble debug APK 与 Upload debug APK 均成功。
+- Artifact ID：`18316263054`。
+- APK 大小：16,437,867 bytes。
+- SHA-256：`831e624739483f16dee624e391ebb320953081792b84e252b0dfa94e0e4f9fd0`。
+- 包类型：Debug（调试签名），不是正式 Release 签名。
+- 验证：Artifact ZIP 与 APK ZIP 完整性检查通过。
 - 真机安装、中国大陆网络和下载镜像：尚未验证。
 
 ## 0.2.3 Debug
