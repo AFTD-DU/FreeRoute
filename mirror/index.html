@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>FreeRoute 通行证 · 国内索引镜像</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,-apple-system,"Noto Sans SC",sans-serif}
+body{max-width:760px;margin:48px auto;padding:0 20px;line-height:1.7}
+h1{font-size:1.8rem} .muted{opacity:.72} code{overflow-wrap:anywhere}
+a{color:#2676d2}
+</style>
+</head>
+<body>
+<h1>FreeRoute 通行证</h1>
+<p>这是 FreeRoute 的公开索引与更新清单镜像，不托管 APK 二进制文件。</p>
+<p id="state" class="muted">正在读取镜像状态…</p>
+<ul>
+<li><a href="./index.json">公开应用索引 JSON</a></li>
+<li><a href="./manifest.json">更新清单 JSON</a></li>
+<li><a href="https://github.com/AFTD-DU/FreeRoute">GitHub 源码仓库</a></li>
+</ul>
+<p class="muted">国内网络可用性必须经过中国大陆真实网络下载测试后才能确认。</p>
+<script>
+fetch('./index.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
+document.getElementById('state').textContent='索引读取成功；当前版本 '+d.latestApp.versionName+'；正式 APK：'+(d.latestApp.releaseStatus==='released'?'已发布':'尚未发布')+'；大陆可用性：未实测。';
+}).catch(e=>{document.getElementById('state').textContent='索引读取失败：'+e.message;});
+</script>
+</body>
+</html>
