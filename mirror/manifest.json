@@ -1,0 +1,12 @@
+{
+  "format": "freeroute-update-manifest",
+  "schemaVersion": 1,
+  "channel": "stable",
+  "latestVersion": "0.2.5",
+  "latestVersionCode": 8,
+  "releaseAvailable": false,
+  "downloadUrls": [],
+  "sha256": "667f0e8e10bd0ca877f3ae14e7c5337dda319b1631b1ebf404e4629c8dba37c5",
+  "status": "debug-only-not-for-production",
+  "updatedAt": "2026-12-31"
+}
