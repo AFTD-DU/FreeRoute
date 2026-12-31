@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,8 +79,31 @@ class MainActivity : ComponentActivity() {
             var importedApks by remember { mutableStateOf(loadImportedApks(this)) }
             var importMessage by remember { mutableStateOf("") }
             var importing by remember { mutableStateOf(false) }
+            var deleteTarget by remember { mutableStateOf<LocalApk?>(null) }
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
+            var exportTarget by remember { mutableStateOf<LocalApk?>(null) }
+            val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
+                val target = exportTarget
+                exportTarget = null
+                if (uri != null && target != null) {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val source = File(target.path)
+                                require(source.isFile) { "APK file no longer exists" }
+                                val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "Cannot open destination" }
+                                source.inputStream().use { input -> output.use { input.copyTo(it) } }
+                            }
+                        }
+                        importMessage = if (result.isSuccess) {
+                            if (english) "APK exported successfully." else "APK 已导出。"
+                        } else {
+                            (if (english) "Export failed: " else "导出失败：") + (result.exceptionOrNull()?.message ?: "Unknown error")
+                        }
+                    }
+                }
+            }
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                 if (uri != null) {
                     importing = true
@@ -201,6 +226,22 @@ class MainActivity : ComponentActivity() {
                                             style = MaterialTheme.typography.labelSmall)
                                         Text(if (english) "Status: locally imported; trust not verified" else "状态：本地导入；来源可信度未验证",
                                             color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+                                        Spacer(Modifier.height(8.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(onClick = {
+                                                exportTarget = apk
+                                                exporter.launch(apk.fileName)
+                                            }) {
+                                                Icon(Icons.Default.FileUpload, contentDescription = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(if (english) "Export" else "导出")
+                                            }
+                                            OutlinedButton(onClick = { deleteTarget = apk }) {
+                                                Icon(Icons.Default.Delete, contentDescription = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(if (english) "Delete" else "删除")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -234,6 +275,31 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+                if (deleteTarget != null) {
+                    val target = deleteTarget!!
+                    AlertDialog(
+                        onDismissRequest = { deleteTarget = null },
+                        title = { Text(if (english) "Delete local APK?" else "删除本地 APK？") },
+                        text = { Text(if (english) "This removes the copied APK and its local record. The original file is not affected."
+                            else "这将删除应用私有目录中的 APK 副本及其记录，不会影响手机原始文件。") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val removed = runCatching { File(target.path).delete() }.getOrDefault(false)
+                                if (removed || !File(target.path).exists()) {
+                                    importedApks = importedApks.filterNot { it.sha256 == target.sha256 }
+                                    saveImportedApks(context, importedApks)
+                                    importMessage = if (english) "Local APK deleted." else "本地 APK 已删除。"
+                                } else {
+                                    importMessage = if (english) "Could not delete APK file." else "无法删除 APK 文件。"
+                                }
+                                deleteTarget = null
+                            }) { Text(if (english) "Delete" else "删除") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { deleteTarget = null }) { Text(if (english) "Cancel" else "取消") }
+                        }
+                    )
                 }
             }
         }
