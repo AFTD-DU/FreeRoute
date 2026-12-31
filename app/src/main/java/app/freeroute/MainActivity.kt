@@ -519,7 +519,7 @@ private fun saveImportedApks(context: Context, apks: List<LocalApk>) {
 
 
 private data class IndexRestore(val items: List<LocalApk>, val added: Int)
-private fun indexKey(a: LocalApk) = "\${a.packageName}|\${a.versionCode}|\${a.sha256.lowercase()}"
+private fun indexKey(a: LocalApk) = "${a.packageName}|${a.versionCode}|${a.sha256.lowercase()}"
 
 private fun importApkIndex(context: Context, uri: Uri, existing: List<LocalApk>): Result<IndexRestore> = runCatching {
     val raw = context.contentResolver.openInputStream(uri).use { input ->
