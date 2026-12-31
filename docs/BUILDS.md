@@ -1,14 +1,23 @@
-## 0.2.3 Debug（构建验证中）
+# 构建记录
+
+## 0.2.3 Debug
 
 - 版本号：0.2.3（versionCode 6）
-- 变更：增加当前网络下 GitHub Releases、GitHub raw、jsDelivr、Gitee HTTPS 连通性探测。
-- 构建源码提交：待 CI 确认。
-- 工作流运行：待 CI 确认。
-- APK / SHA-256：构建成功后补录。
-- 中国大陆网络：未实测。
-- 诊断功能只做小型 HTTPS 请求，不代表 APK 文件下载成功。
+- 变更：增加当前网络下 GitHub Releases、GitHub raw、jsDelivr、Gitee HTTPS 连通性探测；只发起小型请求，不下载 APK。
+- 构建源码提交：`0ecf4975ebaded7877974699fb207b5c0c0d4c90`
+- 工作流运行：[52933241675](https://github.com/AFTD-DU/FreeRoute/actions/runs/52933241675)
+- 构建结果：成功；Assemble debug APK 与 Upload debug APK 均成功。
+- Artifact ID：`18316418432`（保留至 2027-03-31，属于临时 CI 产物）
+- APK：`app-debug.apk`
+- 文件大小：16,437,856 bytes
+- SHA-256：`e4e75800fd82c4fa8c91872065a559895e11dc194e99ed5322bf707ab30e7f0c`
+- 包类型：Debug（调试签名），不是正式 Release 签名
+- 验证：Artifact ZIP 与 APK ZIP 完整性检查通过
+- 尚未验证：真实 Android 设备安装、诊断 UI 真机体验、中国大陆运营商网络和实际 APK 下载。
+- 发布状态：尚未创建 `v0.2.3` 标签；GitHub Releases 当前为空。
 
-# 构建记录
+注意：SHA-256 用于确认文件与此构建产物一致，不代表 APK 本身经过安全审计。CI Artifact 有过期时间，不应视为长期下载镜像。
+
 
 ## 0.2.0 Debug
 
