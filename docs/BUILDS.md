@@ -1,5 +1,13 @@
 # 构建记录
 
+## 0.2.5 Debug（构建验证中）
+
+- 版本号：0.2.5（versionCode 8）
+- 变更：APK 元数据索引 JSON 导入/恢复；校验索引结构和字段；区分真实本地 APK 与仅索引记录，保护已有真实文件。
+- 功能代码提交：`eca57cc98e1014df0d8f39a49e1e0676bf08190c`；版本号提交：`b28ac8e8fb05e8e38c3753d9eaf2ddfea965d3d3`；身份键修复：`7326aaab63c1cb1d54225fddebc600895e5b`。
+- CI 构建、Artifact、APK 大小、SHA-256：待最新 workflow 完成后补录。
+- 真机安装/索引往返测试与中国大陆网络实测：未完成。
+
 ## 0.2.4 Debug
 
 - 版本号：0.2.4（versionCode 7）
